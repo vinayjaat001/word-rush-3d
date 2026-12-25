@@ -1,0 +1,1064 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Word Rush 3D v7 - Subway Style</title>
+  <style>
+    * {
+      box-sizing: border-box;
+      user-select: none;
+      -webkit-user-select: none;
+      touch-action: none;
+    }
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: #091326;
+      color: #f8fafc;
+      font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+    }
+    #scene {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
+
+    #pause-btn {
+      position: fixed;
+      top: 12px;
+      left: 12px;
+      z-index: 12;
+      width: 48px;
+      height: 48px;
+      border-radius: 14px;
+      border: 3px solid #0f172a;
+      background: linear-gradient(180deg, #60a5fa, #2563eb);
+      box-shadow: 0 4px 0 #0f172a;
+      color: #fff;
+      font-size: 18px;
+      font-weight: 900;
+      cursor: pointer;
+    }
+    #subway-hud {
+      position: fixed;
+      top: 12px;
+      right: 12px;
+      z-index: 12;
+      pointer-events: none;
+      display: flex;
+      flex-direction: column;
+      align-items: flex-end;
+      gap: 6px;
+    }
+    .hud-pill {
+      background: rgba(15, 23, 42, 0.84);
+      border: 2.5px solid #0f172a;
+      border-radius: 14px;
+      padding: 5px 12px;
+      font-weight: 900;
+      font-size: 16px;
+      letter-spacing: 0.5px;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      box-shadow: 0 3px 0 rgba(15, 23, 42, 0.7);
+    }
+    .hud-mult { color: #facc15; font-size: 13px; }
+    .hud-score { color: #ffffff; }
+    .hud-coins { color: #fde047; font-size: 15px; }
+
+    /* Minimal corner HUD */
+    #corner-stats {
+      position: fixed;
+      left: 12px;
+      bottom: 12px;
+      z-index: 10;
+      pointer-events: none;
+      background: rgba(15, 23, 42, 0.82);
+      border: 2.5px solid #0f172a;
+      border-radius: 12px;
+      padding: 7px 12px;
+      font-size: 13px;
+      font-weight: 900;
+      display: flex;
+      gap: 10px;
+      box-shadow: 0 3px 0 rgba(15, 23, 42, 0.7);
+    }
+    .c-coins { color: #facc15; }
+    .c-dist { color: #38bdf8; }
+    .c-speed { color: #fb923c; }
+
+    /* Minimal top-right ad/tasks buttons */
+    #mini-actions {
+      position: fixed;
+      top: 10px;
+      right: 10px;
+      z-index: 10;
+      display: flex;
+      gap: 6px;
+    }
+    .btn {
+      background: rgba(15, 23, 42, 0.86);
+      color: #f8fafc;
+      border: 1px solid rgba(255, 255, 255, 0.2);
+      border-radius: 9px;
+      padding: 6px 10px;
+      font-size: 11px;
+      font-weight: 800;
+      cursor: pointer;
+    }
+    .btn-gold { background: #facc15; color: #070b14; border: none; }
+    .btn-primary { background: #f97316; color: #070b14; border: none; }
+    .btn-green { background: #16a34a; color: #fff; border: none; }
+
+    /* Active powerup popup (only shown when a powerup is active) */
+    #power-banner {
+      position: fixed;
+      top: 52px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 15;
+      pointer-events: none;
+      background: rgba(8, 15, 30, 0.88);
+      border: 1px solid rgba(250, 204, 21, 0.7);
+      border-radius: 999px;
+      padding: 7px 16px;
+      font-size: 13px;
+      font-weight: 900;
+      opacity: 0;
+      transition: opacity 0.18s;
+      white-space: nowrap;
+    }
+    #power-banner.show { opacity: 1; }
+
+    /* Word pickup toast */
+    #word-toast {
+      position: fixed;
+      top: 94px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 15;
+      pointer-events: none;
+      background: rgba(2, 132, 199, 0.92);
+      border: 1px solid #bae6fd;
+      border-radius: 999px;
+      padding: 6px 15px;
+      font-size: 12px;
+      font-weight: 900;
+      opacity: 0;
+      transition: opacity 0.18s;
+      white-space: nowrap;
+    }
+    #word-toast.show { opacity: 1; }
+
+    /* Touch controls */
+    .touch-cluster {
+      position: fixed;
+      right: 12px;
+      bottom: 12px;
+      z-index: 10;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    .touch-row { display: flex; gap: 6px; justify-content: center; }
+    .tbtn {
+      width: 54px;
+      height: 44px;
+      border-radius: 10px;
+      border: 1px solid rgba(255, 255, 255, 0.22);
+      background: rgba(15, 23, 42, 0.82);
+      color: #f8fafc;
+      font-size: 12px;
+      font-weight: 900;
+      cursor: pointer;
+    }
+    .tbtn.jump { background: rgba(14, 165, 233, 0.9); color: #070b14; width: 114px; }
+
+    .overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 30;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: rgba(4, 8, 18, 0.84);
+      backdrop-filter: blur(8px);
+    }
+    .hidden { display: none !important; }
+    .card {
+      width: min(440px, 92vw);
+      background: #0f172a;
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      border-radius: 18px;
+      padding: 24px;
+      text-align: center;
+    }
+    .card h1 { margin: 0 0 6px; font-size: 24px; }
+    .card p { margin: 0 0 14px; font-size: 13px; color: #94a3b8; }
+    .row { display: flex; gap: 8px; justify-content: center; flex-wrap: wrap; margin-bottom: 10px; }
+    .progress {
+      width: 100%;
+      height: 9px;
+      background: rgba(255, 255, 255, 0.12);
+      border-radius: 999px;
+      overflow: hidden;
+      margin: 12px 0;
+    }
+    .progress > div { height: 100%; width: 0%; background: #facc15; transition: width 0.2s; }
+    .task-box {
+      text-align: left;
+      background: rgba(255, 255, 255, 0.04);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      border-radius: 12px;
+      padding: 12px;
+      margin-bottom: 14px;
+      font-size: 12px;
+    }
+    .task-box div { padding: 4px 0; }
+  </style>
+</head>
+<body>
+  <canvas id="scene"></canvas>
+
+  <button type="button" id="pause-btn" title="Pause">❚❚</button>
+
+  <div id="subway-hud">
+    <div class="hud-pill">
+      <span class="hud-mult" id="hud-mult">x1</span>
+      <span>⭐</span>
+      <span class="hud-score" id="hud-score">00000</span>
+    </div>
+    <div class="hud-pill">
+      <span class="hud-coins" id="hud-coins">0</span>
+      <span>🪙</span>
+    </div>
+  </div>
+
+  <div id="mini-actions" style="top:102px;">
+    <button type="button" class="btn btn-gold" id="btn-ad-boost">AD 2x/+50</button>
+    <button type="button" class="btn" id="btn-tasks">TASKS</button>
+    <button type="button" class="btn" id="btn-sfx">SFX</button>
+  </div>
+
+  <div id="power-banner"></div>
+  <div id="word-toast"></div>
+
+  <div id="corner-stats">
+    <span class="c-dist" id="stat-dist">0m</span>
+    <span class="c-speed" id="stat-speed">1.0x</span>
+  </div>
+
+  <div class="touch-cluster">
+    <div class="touch-row">
+      <button type="button" class="tbtn jump" id="btn-jump">JUMP</button>
+    </div>
+    <div class="touch-row">
+      <button type="button" class="tbtn" id="btn-left">◀</button>
+      <button type="button" class="tbtn" id="btn-down">▼</button>
+      <button type="button" class="tbtn" id="btn-right">▶</button>
+    </div>
+  </div>
+
+  <div id="start-overlay" class="overlay">
+    <div class="card">
+      <h1>WORD RUSH 3D</h1>
+      <p>Swipe Left/Right/Up/Down &bull; Oncoming traffic &bull; 🚀 Magnet 🧲 Shoes 👟 Guard 🛡️ &bull; Rare daily word letters</p>
+      <div class="row">
+        <button type="button" class="btn btn-primary" id="btn-start" style="padding:10px 24px;font-size:14px;">RUN NOW</button>
+        <button type="button" class="btn btn-green" id="btn-lobby-ad">AD +50 COINS</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="tasks-overlay" class="overlay hidden">
+    <div class="card">
+      <h2 id="tasks-title">Daily Tasks</h2>
+      <div class="task-box" id="modal-tasks"></div>
+      <div class="row">
+        <button type="button" class="btn btn-gold" id="btn-tasks-ad">AD +75 COINS</button>
+        <button type="button" class="btn btn-primary" id="btn-tasks-close">CLOSE</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="gameover-overlay" class="overlay hidden">
+    <div class="card">
+      <h1>RUN ENDED</h1>
+      <p id="go-summary"></p>
+      <div class="row">
+        <button type="button" class="btn btn-green" id="btn-revive-ad">AD REVIVE</button>
+        <button type="button" class="btn btn-primary" id="btn-retry">CONTINUE</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="ad-overlay" class="overlay hidden">
+    <div class="card">
+      <h2>Sponsored Ad</h2>
+      <p id="ad-reason">Loading...</p>
+      <div class="progress"><div id="ad-progress"></div></div>
+      <button type="button" class="btn btn-gold" id="btn-ad-claim" disabled>Wait 5s...</button>
+    </div>
+  </div>
+
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://cdn.jsdelivr.net/npm/three@0.169.0/build/three.module.js"
+      }
+    }
+  </script>
+
+  <script type="module">
+    import * as THREE from 'three';
+
+    window.MonetizationBridge = {
+      onRewardGranted(rewardType, amount) { void rewardType; void amount; }
+    };
+
+    const STORAGE_KEY = 'word_rush_3d_v7';
+    const DAILY_WORDS = ['RUSH', 'COIN', 'STAR', 'DASH', 'GOLD', 'JUMP', 'FAST'];
+    const LANE_WIDTH = 3.2;
+    const LANES = [-LANE_WIDTH, 0, LANE_WIDTH];
+
+    function todayKey() {
+      const d = new Date();
+      return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+    }
+
+    function seededDailyWord() {
+      const key = todayKey();
+      let hash = 0;
+      for (let i = 0; i < key.length; i++) hash = (hash * 31 + key.charCodeAt(i)) >>> 0;
+      return DAILY_WORDS[hash % DAILY_WORDS.length];
+    }
+
+    const defaultSave = () => ({
+      date: todayKey(),
+      coins: 0,
+      wordsCompleted: 0,
+      adImpressions: 0,
+      estAdPoints: 0,
+      bestDist: 0,
+      activeWord: seededDailyWord(),
+      wordIndex: 0,
+      tasks: { wordsTarget: 2, wordsDone: 0, coinsTarget: 80, coinsDone: 0, distTarget: 500, distDone: 0, claimed: false }
+    });
+
+    let save = defaultSave();
+    try {
+      const raw = JSON.parse(localStorage.getItem(STORAGE_KEY) || 'null');
+      if (raw && raw.date === todayKey()) {
+        save = { ...defaultSave(), ...raw, tasks: { ...defaultSave().tasks, ...(raw.tasks || {}) } };
+      }
+    } catch (_) {}
+
+    function persist() {
+      try { localStorage.setItem(STORAGE_KEY, JSON.stringify(save)); } catch (_) {}
+    }
+
+    const AudioCtx = window.AudioContext || window.webkitAudioContext;
+    let audioCtx = null, sfxOn = true;
+    function beep(freq, dur = 0.08, type = 'triangle', vol = 0.07) {
+      if (!sfxOn) return;
+      try {
+        if (!audioCtx) audioCtx = new AudioCtx();
+        const osc = audioCtx.createOscillator(), gain = audioCtx.createGain();
+        osc.type = type; osc.frequency.setValueAtTime(freq, audioCtx.currentTime);
+        gain.gain.setValueAtTime(vol, audioCtx.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + dur);
+        osc.connect(gain).connect(audioCtx.destination);
+        osc.start(); osc.stop(audioCtx.currentTime + dur);
+      } catch (_) {}
+    }
+
+    const powerBanner = document.getElementById('power-banner');
+    const wordToast = document.getElementById('word-toast');
+    let bannerTimer = null, toastTimer = null;
+
+    function showPowerPopup(text) {
+      powerBanner.textContent = text;
+      powerBanner.classList.add('show');
+      clearTimeout(bannerTimer);
+      bannerTimer = setTimeout(() => powerBanner.classList.remove('show'), 2200);
+    }
+
+    function showWordPopup(text) {
+      wordToast.textContent = text;
+      wordToast.classList.add('show');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => wordToast.classList.remove('show'), 2400);
+    }
+
+    const AdSDK = {
+      active: false,
+      show(reason, onDone) {
+        if (AdSDK.active) return;
+        AdSDK.active = true;
+        const overlay = document.getElementById('ad-overlay');
+        const bar = document.getElementById('ad-progress');
+        const btn = document.getElementById('btn-ad-claim');
+        document.getElementById('ad-reason').textContent = reason;
+        overlay.classList.remove('hidden');
+        bar.style.width = '0%'; btn.disabled = true; btn.textContent = 'Wait 5s...';
+        let sec = 0;
+        const iv = setInterval(() => {
+          sec += 0.25;
+          bar.style.width = Math.min(100, (sec / 5) * 100) + '%';
+          if (sec >= 5) {
+            clearInterval(iv);
+            btn.disabled = false; btn.textContent = 'CLAIM';
+            btn.onclick = () => {
+              overlay.classList.add('hidden'); AdSDK.active = false;
+              save.adImpressions += 1; save.estAdPoints += 10;
+              window.MonetizationBridge.onRewardGranted(reason, 10);
+              persist(); onDone(); updateCornerStats();
+            };
+          }
+        }, 250);
+      }
+    };
+
+    const canvas = document.getElementById('scene');
+    const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+    renderer.setSize(window.innerWidth, window.innerHeight);
+    renderer.shadowMap.enabled = true;
+    renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    renderer.toneMappingExposure = 1.08;
+
+    const scene = new THREE.Scene();
+    scene.background = new THREE.Color('#3b5bdb');
+    scene.fog = new THREE.FogExp2('#6d78e8', 0.0085);
+
+    const camera = new THREE.PerspectiveCamera(56, window.innerWidth / window.innerHeight, 0.1, 260);
+    camera.position.set(0, 5.4, 9.2);
+    camera.lookAt(0, 1.5, -14);
+
+    scene.add(new THREE.HemisphereLight('#e0f2fe', '#334155', 1.05));
+    const sun = new THREE.DirectionalLight('#fff7ed', 2.2);
+    sun.position.set(14, 24, 12); sun.castShadow = true; sun.shadow.mapSize.set(1024, 1024);
+    const d = 28;
+    sun.shadow.camera.left = -d; sun.shadow.camera.right = d; sun.shadow.camera.top = d; sun.shadow.camera.bottom = -d;
+    scene.add(sun);
+
+    window.addEventListener('resize', () => {
+      camera.aspect = window.innerWidth / window.innerHeight;
+      camera.updateProjectionMatrix();
+      renderer.setSize(window.innerWidth, window.innerHeight);
+    });
+
+    const ground = new THREE.Mesh(
+      new THREE.PlaneGeometry(190, 280),
+      new THREE.MeshStandardMaterial({ color: '#3f6212', roughness: 0.92 })
+    );
+    ground.rotation.x = -Math.PI / 2; ground.position.set(0, -0.05, -80); ground.receiveShadow = true;
+    scene.add(ground);
+
+    const road = new THREE.Mesh(
+      new THREE.BoxGeometry(LANE_WIDTH * 3 + 1.8, 0.16, 260),
+      new THREE.MeshStandardMaterial({ color: '#334155', roughness: 0.75, metalness: 0.18 })
+    );
+    road.position.set(0, 0, -80); road.receiveShadow = true;
+    scene.add(road);
+
+    // Steel subway rails on each lane
+    const railMat = new THREE.MeshStandardMaterial({ color: '#cbd5e1', metalness: 0.85, roughness: 0.25 });
+    for (const laneX of LANES) {
+      for (const offset of [-0.65, 0.65]) {
+        const rail = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.14, 260), railMat);
+        rail.position.set(laneX + offset, 0.1, -80);
+        scene.add(rail);
+      }
+    }
+
+    // Vibrant city buildings & giant subway landmarks (Burger, Octopus, Neon Arch)
+    const bldColors = ['#f43f5e', '#f59e0b', '#06b6d4', '#8b5cf6', '#ec4899', '#3b82f6'];
+    const cityProps = [];
+    for (let i = 0; i < 16; i++) {
+      const side = i % 2 === 0 ? -1 : 1;
+      const h = 14 + (i % 4) * 7;
+      const bld = new THREE.Mesh(
+        new THREE.BoxGeometry(7.5, h, 8.5),
+        new THREE.MeshStandardMaterial({ color: bldColors[i % bldColors.length], roughness: 0.6 })
+      );
+      bld.position.set(side * 12.8, h * 0.5 - 1, -i * 18);
+      scene.add(bld);
+      cityProps.push(bld);
+    }
+
+    // Giant Burger landmark in distance
+    const burgerGroup = new THREE.Group();
+    const bunMat = new THREE.MeshStandardMaterial({ color: '#f59e0b', roughness: 0.6 });
+    const pattyMat = new THREE.MeshStandardMaterial({ color: '#78350f', roughness: 0.8 });
+    const lettuceMat = new THREE.MeshStandardMaterial({ color: '#22c55e', roughness: 0.7 });
+    const topBun = new THREE.Mesh(new THREE.SphereGeometry(5.5, 16, 12, 0, Math.PI * 2, 0, Math.PI * 0.55), bunMat);
+    topBun.position.y = 2.5;
+    const patty = new THREE.Mesh(new THREE.CylinderGeometry(5.2, 5.2, 1.8, 16), pattyMat);
+    const lettuce = new THREE.Mesh(new THREE.CylinderGeometry(5.6, 5.6, 0.8, 16), lettuceMat);
+    lettuce.position.y = 1.3;
+    const botBun = new THREE.Mesh(new THREE.CylinderGeometry(5.2, 5.4, 2.0, 16), bunMat);
+    botBun.position.y = -1.8;
+    burgerGroup.add(topBun, patty, lettuce, botBun);
+    burgerGroup.position.set(0, 22, -135);
+    scene.add(burgerGroup);
+
+    // Giant Tentacle / Octopus sculpture on left
+    const octoGroup = new THREE.Group();
+    const octoMat = new THREE.MeshStandardMaterial({ color: '#e11d48', roughness: 0.5 });
+    for (let t = 0; t < 5; t++) {
+      const arm = new THREE.Mesh(new THREE.TorusGeometry(2.6, 0.9, 10, 16, Math.PI * 1.15), octoMat);
+      arm.position.set(0, -t * 1.4, (t % 2) * 1.2);
+      arm.rotation.z = t * 0.35;
+      octoGroup.add(arm);
+    }
+    octoGroup.position.set(-14.5, 13, -72);
+    scene.add(octoGroup);
+
+    const stripes = [];
+    const stripeGeo = new THREE.BoxGeometry(0.16, 0.04, 3.2);
+    const stripeMat = new THREE.MeshStandardMaterial({ color: '#f8fafc', emissive: '#cbd5e1', emissiveIntensity: 0.15 });
+    for (let i = 0; i < 24; i++) {
+      for (const x of [-LANE_WIDTH * 0.5, LANE_WIDTH * 0.5]) {
+        const s = new THREE.Mesh(stripeGeo, stripeMat);
+        s.position.set(x, 0.07, -i * 8); scene.add(s); stripes.push(s);
+      }
+    }
+
+    const props = [];
+    const trunkGeo = new THREE.CylinderGeometry(0.22, 0.32, 2.2, 7);
+    const trunkMat = new THREE.MeshStandardMaterial({ color: '#78350f' });
+    const crownGeo = new THREE.ConeGeometry(1.4, 3.4, 7);
+    const crownMat = new THREE.MeshStandardMaterial({ color: '#166534', roughness: 0.85 });
+    for (let i = 0; i < 18; i++) {
+      const side = i % 2 === 0 ? -1 : 1;
+      const g = new THREE.Group();
+      const trunk = new THREE.Mesh(trunkGeo, trunkMat); trunk.position.y = 1.1; trunk.castShadow = true;
+      const crown = new THREE.Mesh(crownGeo, crownMat); crown.position.y = 3.4; crown.castShadow = true;
+      g.add(trunk, crown);
+      g.position.set(side * (LANE_WIDTH * 2.2 + (i % 3) * 1.4), 0, -i * 11);
+      scene.add(g); props.push(g);
+    }
+
+    function createHumanRunner() {
+      const root = new THREE.Group();
+      const skinMat = new THREE.MeshStandardMaterial({ color: '#e0a97d', roughness: 0.65 });
+      const shirtMat = new THREE.MeshStandardMaterial({ color: '#0284c7', roughness: 0.55 });
+      const pantsMat = new THREE.MeshStandardMaterial({ color: '#1e293b', roughness: 0.75 });
+      const shoeMat = new THREE.MeshStandardMaterial({ color: '#f97316', roughness: 0.5 });
+      const hairMat = new THREE.MeshStandardMaterial({ color: '#1c1917', roughness: 0.8 });
+
+      const hips = new THREE.Group(); hips.position.y = 1.05; root.add(hips);
+      const torso = new THREE.Mesh(new THREE.CapsuleGeometry(0.32, 0.55, 6, 10), shirtMat);
+      torso.position.y = 0.42; torso.castShadow = true; hips.add(torso);
+      const head = new THREE.Mesh(new THREE.SphereGeometry(0.24, 14, 14), skinMat);
+      head.position.y = 1.05; head.castShadow = true; hips.add(head);
+      const hair = new THREE.Mesh(new THREE.SphereGeometry(0.25, 12, 10, 0, Math.PI * 2, 0, Math.PI * 0.55), hairMat);
+      hair.position.set(0, 1.08, -0.02); hips.add(hair);
+
+      function makeLimb(radius, len, mat) {
+        const pivot = new THREE.Group();
+        const mesh = new THREE.Mesh(new THREE.CapsuleGeometry(radius, len, 4, 8), mat);
+        mesh.position.y = -len * 0.5 - radius; mesh.castShadow = true; pivot.add(mesh);
+        return pivot;
+      }
+      const leftArm = makeLimb(0.09, 0.48, skinMat); leftArm.position.set(-0.42, 0.76, 0); hips.add(leftArm);
+      const rightArm = makeLimb(0.09, 0.48, skinMat); rightArm.position.set(0.42, 0.76, 0); hips.add(rightArm);
+      const leftLeg = makeLimb(0.12, 0.66, pantsMat); leftLeg.position.set(-0.18, 0.02, 0);
+      const lShoe = new THREE.Mesh(new THREE.BoxGeometry(0.26, 0.22, 0.44), shoeMat); lShoe.position.set(0, -0.82, 0.08);
+      leftLeg.add(lShoe); hips.add(leftLeg);
+      const rightLeg = makeLimb(0.12, 0.66, pantsMat); rightLeg.position.set(0.18, 0.02, 0);
+      const rShoe = new THREE.Mesh(new THREE.BoxGeometry(0.26, 0.22, 0.44), shoeMat); rShoe.position.set(0, -0.82, 0.08);
+      rightLeg.add(rShoe); hips.add(rightLeg);
+
+      const guardBubble = new THREE.Mesh(
+        new THREE.SphereGeometry(1.35, 18, 16),
+        new THREE.MeshStandardMaterial({ color: '#38bdf8', transparent: true, opacity: 0.28, roughness: 0.15 })
+      );
+      guardBubble.position.y = 1.35; guardBubble.visible = false; root.add(guardBubble);
+
+      const rocketPack = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.24, 0.3, 0.9, 10),
+        new THREE.MeshStandardMaterial({ color: '#fb923c', metalness: 0.5, roughness: 0.3 })
+      );
+      rocketPack.position.set(0, 1.48, -0.34); rocketPack.visible = false; root.add(rocketPack);
+
+      return { root, hips, leftArm, rightArm, leftLeg, rightLeg, shirtMat, shoeMat, guardBubble, rocketPack };
+    }
+
+    const human = createHumanRunner();
+    scene.add(human.root);
+
+    // Emoji sprite texture for powerups (🚀 🧲 👟 🛡️)
+    const emojiTexCache = {};
+    function getEmojiSprite(emoji, scale = 1.7) {
+      if (!emojiTexCache[emoji]) {
+        const c = document.createElement('canvas');
+        c.width = 128; c.height = 128;
+        const g = c.getContext('2d');
+        g.font = '96px system-ui, "Apple Color Emoji", "Segoe UI Emoji", sans-serif';
+        g.textAlign = 'center'; g.textBaseline = 'middle';
+        g.fillText(emoji, 64, 68);
+        const tex = new THREE.CanvasTexture(c);
+        tex.colorSpace = THREE.SRGBColorSpace;
+        emojiTexCache[emoji] = tex;
+      }
+      const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: emojiTexCache[emoji], transparent: true }));
+      sp.scale.set(scale, scale, 1);
+      return sp;
+    }
+
+    // Detailed 3D oncoming car mesh (facing player, with wheels, headlights, grille, taillights)
+    function createCarMesh() {
+      const car = new THREE.Group();
+      const colors = ['#ef4444', '#f97316', '#2563eb', '#eab308', '#10b981', '#a855f7'];
+      const bodyMat = new THREE.MeshStandardMaterial({
+        color: colors[Math.floor(Math.random() * colors.length)],
+        roughness: 0.28, metalness: 0.45
+      });
+      const glassMat = new THREE.MeshStandardMaterial({ color: '#0f172a', roughness: 0.12, metalness: 0.78 });
+      const tireMat = new THREE.MeshStandardMaterial({ color: '#111827', roughness: 0.85 });
+      const rimMat = new THREE.MeshStandardMaterial({ color: '#cbd5e1', metalness: 0.8, roughness: 0.25 });
+      const chromeMat = new THREE.MeshStandardMaterial({ color: '#e2e8f0', metalness: 0.85, roughness: 0.2 });
+      const headLightMat = new THREE.MeshStandardMaterial({ color: '#fef9c3', emissive: '#fef08a', emissiveIntensity: 1.6 });
+      const tailLightMat = new THREE.MeshStandardMaterial({ color: '#dc2626', emissive: '#ef4444', emissiveIntensity: 0.9 });
+
+      // Lower chassis + hood
+      const chassis = new THREE.Mesh(new THREE.BoxGeometry(2.18, 0.62, 4.5), bodyMat);
+      chassis.position.y = 0.56; chassis.castShadow = true; car.add(chassis);
+
+      // Sloped front hood (facing +Z toward player)
+      const hood = new THREE.Mesh(new THREE.BoxGeometry(2.02, 0.24, 1.35), bodyMat);
+      hood.position.set(0, 0.92, 1.45); hood.rotation.x = 0.14; hood.castShadow = true; car.add(hood);
+
+      // Cabin / greenhouse
+      const cabin = new THREE.Mesh(new THREE.BoxGeometry(1.78, 0.76, 2.2), glassMat);
+      cabin.position.set(0, 1.28, -0.22); cabin.castShadow = true; car.add(cabin);
+
+      // Roof panel
+      const roof = new THREE.Mesh(new THREE.BoxGeometry(1.72, 0.12, 1.75), bodyMat);
+      roof.position.set(0, 1.68, -0.28); roof.castShadow = true; car.add(roof);
+
+      // Front bumper & grille (+Z side = facing player)
+      const bumper = new THREE.Mesh(new THREE.BoxGeometry(2.24, 0.34, 0.28), chromeMat);
+      bumper.position.set(0, 0.42, 2.28); car.add(bumper);
+      const grille = new THREE.Mesh(new THREE.BoxGeometry(1.36, 0.36, 0.12), tireMat);
+      grille.position.set(0, 0.66, 2.26); car.add(grille);
+
+      // Headlights (+Z)
+      for (const sx of [-0.76, 0.76]) {
+        const hl = new THREE.Mesh(new THREE.BoxGeometry(0.46, 0.24, 0.14), headLightMat);
+        hl.position.set(sx, 0.74, 2.25); car.add(hl);
+      }
+
+      // Rear taillights (-Z)
+      for (const sx of [-0.78, 0.78]) {
+        const tl = new THREE.Mesh(new THREE.BoxGeometry(0.48, 0.22, 0.14), tailLightMat);
+        tl.position.set(sx, 0.76, -2.25); car.add(tl);
+      }
+
+      // 4 wheels with rims
+      const wheelGeo = new THREE.CylinderGeometry(0.44, 0.44, 0.34, 16);
+      wheelGeo.rotateZ(Math.PI / 2);
+      const rimGeo = new THREE.CylinderGeometry(0.24, 0.24, 0.36, 10);
+      rimGeo.rotateZ(Math.PI / 2);
+      for (const sx of [-1.1, 1.1]) {
+        for (const sz of [-1.38, 1.38]) {
+          const w = new THREE.Mesh(wheelGeo, tireMat);
+          w.position.set(sx, 0.44, sz); w.castShadow = true; car.add(w);
+          const r = new THREE.Mesh(rimGeo, rimMat);
+          r.position.set(sx, 0.44, sz); car.add(r);
+        }
+      }
+
+      return car;
+    }
+
+    const letterTexCache = {};
+    function getLetterMat(char) {
+      if (!letterTexCache[char]) {
+        const c = document.createElement('canvas'); c.width = 128; c.height = 128;
+        const g = c.getContext('2d');
+        g.fillStyle = '#0284c7'; g.fillRect(0, 0, 128, 128);
+        g.strokeStyle = '#e0f2fe'; g.lineWidth = 10; g.strokeRect(8, 8, 112, 112);
+        g.fillStyle = '#ffffff'; g.font = '900 74px system-ui, sans-serif';
+        g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(char, 64, 68);
+        const tex = new THREE.CanvasTexture(c); tex.colorSpace = THREE.SRGBColorSpace;
+        letterTexCache[char] = new THREE.MeshStandardMaterial({ map: tex, roughness: 0.35, metalness: 0.15 });
+      }
+      return letterTexCache[char];
+    }
+
+    const coinGeo = new THREE.CylinderGeometry(0.55, 0.55, 0.18, 18);
+    coinGeo.rotateX(Math.PI / 2);
+    const coinMat = new THREE.MeshStandardMaterial({ color: '#facc15', metalness: 0.7, roughness: 0.25 });
+    const letterGeo = new THREE.BoxGeometry(1.35, 1.35, 0.38);
+
+    const state = {
+      running: false,
+      lane: 1,
+      y: 0, vy: 0,
+      slideTimer: 0,
+      speed: 13.5,
+      dist: 0,
+      runCoins: 0,
+      boostTimer: 0,
+      magnetTimer: 0,
+      shoesTimer: 0,
+      guardActive: false,
+      rocketTimer: 0,
+      revivedOnce: false,
+      nextLetterAt: 280 + Math.random() * 340, // Much farther apart
+      nextPowerAt: 55 + Math.random() * 65,
+      nextTrafficAt: 18 + Math.random() * 14,
+      runPhase: 0,
+      entities: []
+    };
+
+    function clearEntities() {
+      for (const e of state.entities) scene.remove(e.mesh);
+      state.entities = [];
+    }
+
+    function resetRunKeepWord() {
+      state.lane = 1; state.y = 0; state.vy = 0; state.slideTimer = 0;
+      state.speed = 13.5; state.dist = 0; state.runCoins = 0;
+      state.boostTimer = 0; state.magnetTimer = 0; state.shoesTimer = 0;
+      state.guardActive = false; state.rocketTimer = 0; state.revivedOnce = false;
+      state.nextLetterAt = 260 + Math.random() * 320;
+      state.nextPowerAt = 48 + Math.random() * 60;
+      state.nextTrafficAt = 18 + Math.random() * 12;
+      human.root.position.set(LANES[1], 0, 0);
+      clearEntities();
+      document.getElementById('gameover-overlay').classList.add('hidden');
+    }
+
+    function spawnCoins(zPos) {
+      const lane = Math.floor(Math.random() * 3);
+      const y = state.rocketTimer > 0 ? 5.2 : 1.15;
+      for (let i = 0; i < 3; i++) {
+        const m = new THREE.Mesh(coinGeo, coinMat);
+        m.position.set(LANES[lane], y, zPos - i * 3.2); m.castShadow = true;
+        scene.add(m);
+        state.entities.push({ kind: 'coin', lane, mesh: m, char: '', hit: false });
+      }
+    }
+
+    function spawnLetter(zPos) {
+      const char = save.activeWord[save.wordIndex] || 'A';
+      const lane = Math.floor(Math.random() * 3);
+      const m = new THREE.Mesh(letterGeo, getLetterMat(char));
+      m.position.set(LANES[lane], 1.35, zPos); m.castShadow = true;
+      scene.add(m);
+      state.entities.push({ kind: 'letter', lane, mesh: m, char, hit: false });
+    }
+
+    function spawnPowerup(zPos) {
+      const map = { magnet: '🧲', shoes: '👟', guard: '🛡️', rocket: '🚀' };
+      const kinds = Object.keys(map);
+      const kind = kinds[Math.floor(Math.random() * kinds.length)];
+      const lane = Math.floor(Math.random() * 3);
+      const sp = getEmojiSprite(map[kind], 1.85);
+      sp.position.set(LANES[lane], kind === 'rocket' ? 3.4 : 1.5, zPos);
+      scene.add(sp);
+      state.entities.push({ kind, lane, mesh: sp, char: '', hit: false });
+    }
+
+    function spawnOncomingCar(zPos) {
+      const lane = Math.floor(Math.random() * 3);
+      const car = createCarMesh();
+      car.position.set(LANES[lane], 0, zPos);
+      car.rotation.y = Math.PI; // Face directly toward player
+      scene.add(car);
+      state.entities.push({ kind: 'car', lane, mesh: car, char: '', hit: false });
+      if (Math.random() < 0.65) spawnCoins(zPos - 10);
+    }
+
+    function moveLane(delta) {
+      if (!state.running || AdSDK.active) return;
+      state.lane = Math.max(0, Math.min(2, state.lane + delta));
+      beep(380, 0.04, 'sine', 0.04);
+    }
+
+    function jump() {
+      if (!state.running || AdSDK.active || state.rocketTimer > 0) return;
+      if (state.y <= 0.05) {
+        state.slideTimer = 0;
+        state.vy = state.shoesTimer > 0 ? 15.6 : 11.2;
+        beep(state.shoesTimer > 0 ? 660 : 520, 0.1, 'triangle', 0.06);
+      }
+    }
+
+    function downSwipe() {
+      if (!state.running || AdSDK.active) return;
+      if (state.y > 0.2) state.vy = -22; // Fast drop
+      state.slideTimer = 0.65;
+      beep(240, 0.07, 'sine', 0.05);
+    }
+
+    window.addEventListener('keydown', e => {
+      if (e.code === 'ArrowLeft' || e.code === 'KeyA') moveLane(-1);
+      if (e.code === 'ArrowRight' || e.code === 'KeyD') moveLane(1);
+      if (e.code === 'Space' || e.code === 'ArrowUp' || e.code === 'KeyW') { e.preventDefault(); jump(); }
+      if (e.code === 'ArrowDown' || e.code === 'KeyS') { e.preventDefault(); downSwipe(); }
+    });
+
+    let swipeX = null, swipeY = null;
+    canvas.addEventListener('pointerdown', e => { swipeX = e.clientX; swipeY = e.clientY; });
+    canvas.addEventListener('pointerup', e => {
+      if (swipeX === null) return;
+      const dx = e.clientX - swipeX, dy = e.clientY - swipeY;
+      swipeX = null;
+      if (Math.abs(dx) > 28 && Math.abs(dx) > Math.abs(dy)) moveLane(dx > 0 ? 1 : -1);
+      else if (dy < -34) jump();
+      else if (dy > 34) downSwipe();
+    });
+
+    document.getElementById('btn-left').onclick = () => moveLane(-1);
+    document.getElementById('btn-right').onclick = () => moveLane(1);
+    document.getElementById('btn-jump').onclick = jump;
+    document.getElementById('btn-down').onclick = downSwipe;
+
+    document.getElementById('btn-start').onclick = () => {
+      document.getElementById('start-overlay').classList.add('hidden');
+      resetRunKeepWord(); state.running = true;
+    };
+    document.getElementById('btn-retry').onclick = () => {
+      resetRunKeepWord(); state.running = true;
+    };
+    document.getElementById('btn-revive-ad').onclick = () => {
+      AdSDK.show('Watch 5s ad to revive', () => {
+        state.revivedOnce = true;
+        for (const e of state.entities) {
+          if (e.kind === 'car' && e.mesh.position.z > -22 && e.mesh.position.z < 6) { scene.remove(e.mesh); e.hit = true; }
+        }
+        document.getElementById('gameover-overlay').classList.add('hidden');
+        state.running = true; showPowerPopup('Revived!');
+      });
+    };
+    document.getElementById('btn-ad-boost').onclick = () => {
+      AdSDK.show('Watch 5s ad for 2x Coins + 50', () => {
+        save.coins += 50; save.tasks.coinsDone += 50; state.boostTimer = 25; persist();
+        showPowerPopup('2x Coins + 50!');
+      });
+    };
+    document.getElementById('btn-lobby-ad').onclick = () => {
+      AdSDK.show('Watch 5s ad for +50 Coins', () => {
+        save.coins += 50; save.tasks.coinsDone += 50; persist(); showPowerPopup('+50 Coins!');
+      });
+    };
+    document.getElementById('btn-tasks-ad').onclick = () => {
+      AdSDK.show('Watch 5s ad for +75 Coins', () => {
+        save.coins += 75; save.tasks.coinsDone += 75; persist(); showPowerPopup('+75 Coins!');
+      });
+    };
+    document.getElementById('btn-tasks').onclick = () => {
+      state.running = false;
+      const t = save.tasks;
+      document.getElementById('tasks-title').textContent = `Daily Tasks (${todayKey()})`;
+      document.getElementById('modal-tasks').innerHTML = [
+        `<div>${t.wordsDone >= t.wordsTarget ? '✅' : '⬜'} Words: ${Math.min(t.wordsDone, t.wordsTarget)}/${t.wordsTarget}</div>`,
+        `<div>${t.coinsDone >= t.coinsTarget ? '✅' : '⬜'} Coins: ${Math.min(t.coinsDone, t.coinsTarget)}/${t.coinsTarget}</div>`,
+        `<div>${t.distDone >= t.distTarget ? '✅' : '⬜'} Distance: ${Math.min(Math.floor(t.distDone), t.distTarget)}/${t.distTarget}m</div>`
+      ].join('');
+      document.getElementById('tasks-overlay').classList.remove('hidden');
+    };
+    document.getElementById('btn-tasks-close').onclick = () => {
+      document.getElementById('tasks-overlay').classList.add('hidden');
+      if (document.getElementById('start-overlay').classList.contains('hidden')) state.running = true;
+    };
+    document.getElementById('btn-sfx').onclick = () => { sfxOn = !sfxOn; };
+    document.getElementById('pause-btn').onclick = () => {
+      if (AdSDK.active) return;
+      if (document.getElementById('start-overlay').classList.contains('hidden')) {
+        state.running = !state.running;
+        document.getElementById('pause-btn').textContent = state.running ? '❚❚' : '▶';
+      }
+    };
+
+    function updateCornerStats() {
+      const mult = state.boostTimer > 0 ? 2 : 1;
+      const score = Math.floor(state.dist * 10 + state.runCoins * 5);
+      document.getElementById('hud-mult').textContent = `x${mult}`;
+      document.getElementById('hud-score').textContent = String(score).padStart(5, '0');
+      document.getElementById('hud-coins').textContent = `${save.coins}`;
+      document.getElementById('stat-dist').textContent = `${Math.floor(state.dist)}m`;
+      document.getElementById('stat-speed').textContent = `${(state.speed / 13.5).toFixed(1)}x`;
+    }
+    updateCornerStats();
+
+    function checkTasksReward() {
+      const t = save.tasks;
+      if (!t.claimed && t.wordsDone >= t.wordsTarget && t.coinsDone >= t.coinsTarget && t.distDone >= t.distTarget) {
+        t.claimed = true; save.coins += 150; persist(); showPowerPopup('Daily Tasks Done! +150 🪙');
+      }
+    }
+
+    let last = performance.now();
+    function animate(now) {
+      const dt = Math.min(0.05, (now - last) / 1000);
+      last = now;
+
+      if (state.running && !AdSDK.active) {
+        const mult = state.boostTimer > 0 ? 2 : 1;
+        if (state.boostTimer > 0) state.boostTimer = Math.max(0, state.boostTimer - dt);
+        if (state.magnetTimer > 0) state.magnetTimer = Math.max(0, state.magnetTimer - dt);
+        if (state.shoesTimer > 0) state.shoesTimer = Math.max(0, state.shoesTimer - dt);
+        if (state.rocketTimer > 0) state.rocketTimer = Math.max(0, state.rocketTimer - dt);
+        if (state.slideTimer > 0) state.slideTimer = Math.max(0, state.slideTimer - dt);
+
+        // Speed scales continuously with distance
+        const distSpeed = Math.min(36, 13.5 + state.dist * 0.032);
+        const targetSpeed = state.rocketTimer > 0 ? Math.max(distSpeed + 9, 28) : distSpeed;
+        state.speed += (targetSpeed - state.speed) * Math.min(1, dt * 3.5);
+
+        const dz = state.speed * dt;
+        state.dist += dz * 0.35;
+        save.tasks.distDone = Math.max(save.tasks.distDone, state.dist);
+        if (state.dist > save.bestDist) save.bestDist = state.dist;
+
+        const targetX = LANES[state.lane];
+        human.root.position.x += (targetX - human.root.position.x) * Math.min(1, dt * 13);
+
+        if (state.rocketTimer > 0) {
+          state.y += (5.2 - state.y) * Math.min(1, dt * 5); state.vy = 0;
+        } else {
+          state.vy -= 28 * dt;
+          state.y = Math.max(0, state.y + state.vy * dt);
+          if (state.y === 0) state.vy = 0;
+        }
+        human.root.position.y = state.y;
+
+        // Slide tilt
+        const targetTilt = state.slideTimer > 0 && state.y < 0.2 ? -0.95 : 0;
+        human.hips.rotation.x += (targetTilt - human.hips.rotation.x) * Math.min(1, dt * 14);
+        human.hips.scale.y += ((state.slideTimer > 0 ? 0.62 : 1) - human.hips.scale.y) * Math.min(1, dt * 14);
+
+        human.guardBubble.visible = state.guardActive;
+        human.rocketPack.visible = state.rocketTimer > 0;
+        human.shoeMat.color.set(state.shoesTimer > 0 ? '#10b981' : '#f97316');
+        human.shirtMat.color.set(state.boostTimer > 0 ? '#facc15' : '#0284c7');
+
+        state.runPhase += dt * (state.rocketTimer > 0 ? 2 : state.speed * 0.85);
+        const swing = state.rocketTimer > 0 ? 0.2 : Math.sin(state.runPhase) * 0.82;
+        human.leftLeg.rotation.x = swing; human.rightLeg.rotation.x = -swing;
+        human.leftArm.rotation.x = -swing * 0.75; human.rightArm.rotation.x = swing * 0.75;
+
+        for (const s of stripes) { s.position.z += dz; if (s.position.z > 16) s.position.z -= 24 * 8; }
+        for (const p of props) { p.position.z += dz; if (p.position.z > 18) p.position.z -= 18 * 11; }
+        for (const b of cityProps) { b.position.z += dz * 0.65; if (b.position.z > 24) b.position.z -= 16 * 18; }
+        octoGroup.rotation.z = Math.sin(now * 0.0015) * 0.12;
+        burgerGroup.position.y = 22 + Math.sin(now * 0.0018) * 1.2;
+
+        if (state.dist >= state.nextTrafficAt) {
+          spawnOncomingCar(-105);
+          state.nextTrafficAt = state.dist + 16 + Math.random() * 14;
+        }
+        if (state.dist >= state.nextLetterAt) {
+          spawnLetter(-105);
+          state.nextLetterAt = state.dist + 300 + Math.random() * 380;
+        }
+        if (state.dist >= state.nextPowerAt) {
+          spawnPowerup(-105);
+          state.nextPowerAt = state.dist + 60 + Math.random() * 75;
+        }
+
+        for (const e of state.entities) {
+          if (e.hit) continue;
+          // Oncoming cars move toward player at extra speed
+          e.mesh.position.z += e.kind === 'car' ? dz + state.speed * 0.58 * dt : dz;
+
+          if (e.kind === 'coin') {
+            e.mesh.rotation.y += dt * 3.2;
+            if (state.magnetTimer > 0 && e.mesh.position.z > -34 && e.mesh.position.z < 6) {
+              e.mesh.position.x += (human.root.position.x - e.mesh.position.x) * Math.min(1, dt * 11);
+              e.mesh.position.y += (human.root.position.y + 1.2 - e.mesh.position.y) * Math.min(1, dt * 11);
+            }
+          } else if (e.kind === 'letter') {
+            e.mesh.rotation.y = Math.sin(now * 0.002) * 0.22;
+          }
+
+          const sameLane = Math.abs(e.mesh.position.x - human.root.position.x) < (e.kind === 'coin' && state.magnetTimer > 0 ? 2.5 : 1.45);
+          const closeZ = Math.abs(e.mesh.position.z) < (e.kind === 'car' ? 2.3 : 1.35);
+          const closeY = Math.abs(e.mesh.position.y - (human.root.position.y + 1.2)) < (state.rocketTimer > 0 ? 3.5 : 1.9);
+
+          if (sameLane && closeZ && closeY) {
+            if (e.kind === 'coin') {
+              e.hit = true; scene.remove(e.mesh);
+              const gained = 10 * mult;
+              save.coins += gained; state.runCoins += gained; save.tasks.coinsDone += gained;
+              beep(740, 0.07, 'sine', 0.06); checkTasksReward();
+            } else if (e.kind === 'letter') {
+              e.hit = true; scene.remove(e.mesh);
+              const expected = save.activeWord[save.wordIndex];
+              if (e.char === expected) {
+                save.wordIndex += 1; save.coins += 15 * mult; save.tasks.coinsDone += 15 * mult;
+                const rem = save.activeWord.length - save.wordIndex;
+                beep(660 + save.wordIndex * 95, 0.1, 'triangle', 0.08);
+                if (rem <= 0) {
+                  save.wordsCompleted += 1; save.tasks.wordsDone += 1; save.coins += 60 * mult; save.tasks.coinsDone += 60 * mult;
+                  showWordPopup(`Word "${save.activeWord}" Complete! +${60 * mult} 🪙`);
+                  const nextIdx = (DAILY_WORDS.indexOf(save.activeWord) + 1) % DAILY_WORDS.length;
+                  save.activeWord = DAILY_WORDS[nextIdx]; save.wordIndex = 0;
+                  checkTasksReward();
+                } else {
+                  showWordPopup(`Got "${e.char}" • ${rem} left in ${save.activeWord}`);
+                }
+              }
+            } else if (e.kind === 'magnet') {
+              e.hit = true; scene.remove(e.mesh); state.magnetTimer = 14;
+              beep(820, 0.12, 'sine', 0.08); showPowerPopup('🧲 Magnet • 14s left');
+            } else if (e.kind === 'shoes') {
+              e.hit = true; scene.remove(e.mesh); state.shoesTimer = 14;
+              beep(900, 0.12, 'triangle', 0.08); showPowerPopup('👟 High Jump Shoes • 14s left');
+            } else if (e.kind === 'guard') {
+              e.hit = true; scene.remove(e.mesh); state.guardActive = true;
+              beep(620, 0.12, 'sine', 0.08); showPowerPopup('🛡️ Guard Ready • 1 hit left');
+            } else if (e.kind === 'rocket') {
+              e.hit = true; scene.remove(e.mesh); state.rocketTimer = 7;
+              beep(1040, 0.18, 'sawtooth', 0.07); showPowerPopup('🚀 Rocket Boost • 7s left');
+            } else if (e.kind === 'car' && state.rocketTimer <= 0 && state.y < 1.35) {
+              e.hit = true; scene.remove(e.mesh);
+              if (state.guardActive) {
+                state.guardActive = false;
+                beep(320, 0.15, 'triangle', 0.08);
+                showPowerPopup('🛡️ Guard saved you! • 0 left');
+              } else {
+                state.running = false; persist(); beep(140, 0.25, 'sawtooth', 0.1);
+                document.getElementById('go-summary').textContent =
+                  `${Math.floor(state.dist)}m • +${state.runCoins} 🪙 • Word ${save.wordIndex}/${save.activeWord.length} kept`;
+                document.getElementById('btn-revive-ad').disabled = state.revivedOnce;
+                document.getElementById('gameover-overlay').classList.remove('hidden');
+              }
+            }
+          }
+
+          if (!e.hit && e.mesh.position.z > 14) { e.hit = true; scene.remove(e.mesh); }
+        }
+        state.entities = state.entities.filter(e => !e.hit);
+
+        camera.position.x += (human.root.position.x * 0.68 - camera.position.x) * Math.min(1, dt * 8);
+        camera.position.y = 5.3 + state.y * 0.35;
+        camera.lookAt(human.root.position.x * 0.45, 1.5 + state.y * 0.25, -16);
+
+        persist();
+        updateCornerStats();
+      } else {
+        human.hips.position.y = 1.05 + Math.sin(now * 0.003) * 0.02;
+      }
+
+      renderer.render(scene, camera);
+      requestAnimationFrame(animate);
+    }
+    requestAnimationFrame(animate);
+  </script>
+</body>
+</html>
