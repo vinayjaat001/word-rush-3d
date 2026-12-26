@@ -1060,38 +1060,44 @@
     }
     requestAnimationFrame(animate);
   </script>
-  <script type="module">
-  import { Capacitor } from '@capacitor/core';
-  import { AdMob } from '@capacitor-community/admob';
+    <script>
+    const TEST_INTERSTITIAL_ID = 'ca-app-pub-3940256099942544/1033173712';
+    let adReady = false;
 
-  const TEST_INTERSTITIAL_ID = 'ca-app-pub-3940256099942544/1033173712';
-  let adReady = false;
-
-  async function loadGameOverAd() {
-    if (!Capacitor.isNativePlatform()) return;
-    try {
-      await AdMob.initialize();
-      await AdMob.prepareInterstitial({
-        adId: TEST_INTERSTITIAL_ID,
-        isTesting: true,
-      });
-      adReady = true;
-    } catch (_) {
-      adReady = false;
+    function getAdMob() {
+      const cap = window.Capacitor;
+      if (!cap || !cap.isNativePlatform || !cap.isNativePlatform()) return null;
+      return (cap.Plugins && cap.Plugins.AdMob) || null;
     }
-  }
 
-  window.showGameOverAd = async function () {
-    if (!Capacitor.isNativePlatform() || !adReady) return;
-    try {
-      await AdMob.showInterstitial();
-    } finally {
-      adReady = false;
-      loadGameOverAd();
+    async function loadGameOverAd() {
+      const AdMob = getAdMob();
+      if (!AdMob) return;
+      try {
+        await AdMob.initialize();
+        await AdMob.prepareInterstitial({
+          adId: TEST_INTERSTITIAL_ID,
+          isTesting: true,
+        });
+        adReady = true;
+      } catch (_) {
+        adReady = false;
+      }
     }
-  };
-  
-  loadGameOverAd();
-</script>
+
+    window.showGameOverAd = async function () {
+      const AdMob = getAdMob();
+      if (!AdMob || !adReady) return;
+      try {
+        await AdMob.showInterstitial();
+      } finally {
+        adReady = false;
+        loadGameOverAd();
+      }
+    };
+
+    document.addEventListener('DOMContentLoaded', () => {
+      setTimeout(loadGameOverAd, 1000);
+    });
+  </script>
 </body>
-</html>
