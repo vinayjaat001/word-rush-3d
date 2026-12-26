@@ -1057,7 +1057,7 @@
       renderer.render(scene, camera);
       requestAnimationFrame(animate);
     }
-window.startGameRun = typeof startRun === 'function' ? startRun : () => { state.running = true; };
+window.startGameRun = () => { const ov = document.getElementById('start-overlay'); if (ov) ov.classList.add('hidden'); if (typeof resetRunKeepWord === 'function') resetRunKeepWord(); if (typeof state !== 'undefined') state.running = true; };
 window.AdSDK = typeof AdSDK !== 'undefined' ? AdSDK : null;
 window.gameSave = typeof save !== 'undefined' ? save : null;
 window.updateCornerStats = typeof updateCornerStats === 'function' ? updateCornerStats : null;
