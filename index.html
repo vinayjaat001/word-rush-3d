@@ -1054,11 +1054,13 @@
       } else {
         human.hips.position.y = 1.05 + Math.sin(now * 0.003) * 0.02;
       }
-
       renderer.render(scene, camera);
       requestAnimationFrame(animate);
     }
-    requestAnimationFrame(animate);
+    window.startGameRun = startRun;
+window.AdSDK = AdSDK;
+window.gameSave = save;
+window.updateCornerStats = updateCornerStats;
   </script>
     <script>
     const TEST_INTERSTITIAL_ID = 'ca-app-pub-3940256099942544/1033173712';
