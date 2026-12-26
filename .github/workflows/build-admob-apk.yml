@@ -42,7 +42,7 @@ jobs:
               s = s.replace("</application>", tag + "\n</application>")
               open(p, "w").write(s)
           '
-          - name: Generate Android app icons
+      - name: Generate Android app icons
         run: |
           python3 -c '
           from PIL import Image
@@ -69,6 +69,7 @@ jobs:
 
           for xml_path in glob.glob(os.path.join(res_dir, "mipmap-anydpi-v26", "ic_launcher*.xml")):
               os.remove(xml_path)
+          '
           '
 
       - name: Sync Capacitor
