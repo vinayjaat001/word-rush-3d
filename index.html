@@ -1042,16 +1042,16 @@
           }
 
           if (!e.hit && e.mesh.position.z > 14) { e.hit = true; scene.remove(e.mesh); }
-        }
         state.entities = state.entities.filter(e => !e.hit);
-
+          }
         camera.position.x += (human.root.position.x * 0.68 - camera.position.x) * Math.min(1, dt * 8);
         camera.position.y = 5.3 + state.y * 0.35;
         camera.lookAt(human.root.position.x * 0.45, 1.5 + state.y * 0.25, -16);
 
         persist();
         updateCornerStats();
-      } else {
+      }
+       else {
         human.hips.position.y = 1.05 + Math.sin(now * 0.003) * 0.02;
       }
       renderer.render(scene, camera);
