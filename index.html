@@ -1024,7 +1024,7 @@
               beep(620, 0.12, 'sine', 0.08); showPowerPopup('🛡️ Guard Ready • 1 hit left');
             } else if (e.kind === 'rocket') {
               e.hit = true; scene.remove(e.mesh); state.rocketTimer = 7;
-              beep(1040, 0.18, 'sawtooth', 0.07); showPowerPopup('🚀 Rocket Boost • 7s left');
+              beep(1040, 0.18, 'sawtooth', 0.07); showPowerPopup('🚀 Rocket Boost • 15s left');
             } else if (e.kind === 'car' && state.rocketTimer <= 0 && state.y < 1.35) {
               e.hit = true; scene.remove(e.mesh);
               if (state.guardActive) {
@@ -1037,7 +1037,7 @@
                   `${Math.floor(state.dist)}m • +${state.runCoins} 🪙 • Word ${save.wordIndex}/${save.activeWord.length} kept`;
                 document.getElementById('btn-revive-ad').disabled = state.revivedOnce;
                 document.getElementById('gameover-overlay').classList.remove('hidden');
-              }
+              window.showGameOverAd?.();
             }
           }
 
@@ -1060,5 +1060,38 @@
     }
     requestAnimationFrame(animate);
   </script>
+  <script type="module">
+  import { Capacitor } from '@capacitor/core';
+  import { AdMob } from '@capacitor-community/admob';
+
+  const TEST_INTERSTITIAL_ID = 'ca-app-pub-3940256099942544/1033173712';
+  let adReady = false;
+
+  async function loadGameOverAd() {
+    if (!Capacitor.isNativePlatform()) return;
+    try {
+      await AdMob.initialize();
+      await AdMob.prepareInterstitial({
+        adId: TEST_INTERSTITIAL_ID,
+        isTesting: true,
+      });
+      adReady = true;
+    } catch (_) {
+      adReady = false;
+    }
+  }
+
+  window.showGameOverAd = async function () {
+    if (!Capacitor.isNativePlatform() || !adReady) return;
+    try {
+      await AdMob.showInterstitial();
+    } finally {
+      adReady = false;
+      loadGameOverAd();
+    }
+  };
+  
+  loadGameOverAd();
+</script>
 </body>
 </html>
