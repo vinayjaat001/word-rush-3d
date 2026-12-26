@@ -42,6 +42,34 @@ jobs:
               s = s.replace("</application>", tag + "\n</application>")
               open(p, "w").write(s)
           '
+          - name: Generate Android app icons
+        run: |
+          python3 -c '
+          from PIL import Image
+          import glob, os
+
+          if not os.path.exists("icon.png"):
+              raise SystemExit("icon.png missing in repo root")
+
+          src = Image.open("icon.png").convert("RGBA")
+          sizes = {
+              "mipmap-mdpi": 48,
+              "mipmap-hdpi": 72,
+              "mipmap-xhdpi": 96,
+              "mipmap-xxhdpi": 144,
+              "mipmap-xxxhdpi": 192,
+          }
+          res_dir = "android/app/src/main/res"
+          for folder, px in sizes.items():
+              out_dir = os.path.join(res_dir, folder)
+              os.makedirs(out_dir, exist_ok=True)
+              resized = src.resize((px, px), Image.Resampling.LANCZOS)
+              resized.save(os.path.join(out_dir, "ic_launcher.png"))
+              resized.save(os.path.join(out_dir, "ic_launcher_round.png"))
+
+          for xml_path in glob.glob(os.path.join(res_dir, "mipmap-anydpi-v26", "ic_launcher*.xml")):
+              os.remove(xml_path)
+          '
 
       - name: Sync Capacitor
         run: npx cap sync android
