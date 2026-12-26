@@ -143,7 +143,7 @@
       top: 94px;
       left: 50%;
       transform: translateX(-50%);
-      z-index: 15;
+      z-index: 9999;
       pointer-events: none;
       background: rgba(2, 132, 199, 0.92);
       border: 1px solid #bae6fd;
@@ -162,7 +162,7 @@
       position: fixed;
       right: 12px;
       bottom: 12px;
-      z-index: 10;
+      z-index: 9999;
       display: flex;
       flex-direction: column;
       gap: 6px;
@@ -1101,5 +1101,46 @@ window.updateCornerStats = updateCornerStats;
     document.addEventListener('DOMContentLoaded', () => {
       setTimeout(loadGameOverAd, 1000);
     });
+  </script>
+  <script>
+(function () {
+  function showErr(msg) {
+    const t = document.getElementById('word-toast');
+    if (!t) return;
+    t.textContent = msg;
+    t.classList.add('show');
+  }
+  window.addEventListener('error', (e) => showErr('JS Error: ' + (e.message || 'unknown')));
+  window.addEventListener('unhandledrejection', (e) => showErr('Promise Error: ' + (e.reason?.message || e.reason || 'unknown')));
+
+  function bind() {
+    const startBtn = document.getElementById('btn-start');
+    const lobbyBtn = document.getElementById('btn-lobby-ad');
+    const overlay = document.getElementById('start-overlay');
+    if (startBtn && !startBtn.dataset.b) {
+      startBtn.dataset.b = '1';
+      startBtn.addEventListener('click', () => {
+        try {
+          if (overlay) overlay.classList.add('hidden');
+          if (typeof window.startGameRun === 'function') window.startGameRun();
+        } catch (err) { showErr('Start Err: ' + err.message); }
+      });
+    }
+    if (lobbyBtn && !lobbyBtn.dataset.b) {
+      lobbyBtn.dataset.b = '1';
+      lobbyBtn.addEventListener('click', () => {
+        try {
+          if (window.AdSDK?.show) {
+            window.AdSDK.show('Lobby +50 Coins', () => {
+              if (window.gameSave) window.gameSave.coins = (window.gameSave.coins || 0) + 50;
+              window.updateCornerStats?.();
+            });
+          }
+        } catch (err) { showErr('Ad Err: ' + err.message); }
+      });
+    }
+  }
+  document.readyState === 'loading' ? document.addEventListener('DOMContentLoaded', bind) : bind();
+})();
   </script>
 </body>
