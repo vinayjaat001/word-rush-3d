@@ -1050,10 +1050,7 @@
 
         persist();
         updateCornerStats();
-      }
-       else {
-        human.hips.position.y = 1.05 + Math.sin(now * 0.003) * 0.02;
-      }
+        }
       renderer.render(scene, camera);
       requestAnimationFrame(animate);
     }
