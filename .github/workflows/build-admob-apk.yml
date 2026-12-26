@@ -28,7 +28,7 @@ jobs:
           mkdir -p www
           cp index.html www/index.html
           npm init -y
-          npm install @capacitor/core @capacitor/cli @capacitor-community/admob
+          npm install @capacitor/core @capacitor/cli @capacitor/android @capacitor-community/admob
           npx cap init "Word Rush 3D" "com.vinayjaat001.wordrush3d" --web-dir=www
           npx cap add android
 
