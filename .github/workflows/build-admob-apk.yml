@@ -31,7 +31,6 @@ jobs:
           npm install @capacitor/core @capacitor/cli @capacitor/android @capacitor-community/admob
           npx cap init "Word Rush 3D" "com.vinayjaat001.wordrush3d" --web-dir=www
           npx cap add android
-
       - name: Add AdMob App ID to Manifest
         run: |
           python3 -c '
@@ -44,6 +43,7 @@ jobs:
           '
       - name: Generate Android app icons
         run: |
+          python3 -m pip install --quiet pillow
           python3 -c '
           from PIL import Image
           import glob, os
@@ -70,8 +70,6 @@ jobs:
           for xml_path in glob.glob(os.path.join(res_dir, "mipmap-anydpi-v26", "ic_launcher*.xml")):
               os.remove(xml_path)
           '
-          '
-
       - name: Sync Capacitor
         run: npx cap sync android
 
