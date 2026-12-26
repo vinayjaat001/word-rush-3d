@@ -425,7 +425,43 @@
         }, 250);
       }
     };
+  function triggerGameOverAdReward() {
+  if (typeof AdSDK === 'undefined' || AdSDK.active) return;
 
+    window.showGameOverAd();
+  }
+
+  AdSDK.show('Out Reward (15s)', () => {
+    const pool = [];
+    if (!state.revivedOnce) pool.push('revive');
+    pool.push('box', 'coins');
+
+    const pick = pool[Math.floor(Math.random() * pool.length)];
+
+    if (pick === 'revive') {
+      state.revivedOnce = true;
+      state.guardActive = true;
+      state.running = true;
+      document.getElementById('gameover-overlay').classList.add('hidden');
+      showPowerPopup('Free Revive + Guard!');
+    } else if (pick === 'box') {
+      const boxRewards = [
+        () => { state.magnetTimer = 20; state.boostTimer = 20; showPowerPopup('Mystery Box: Magnet + 2x Coins!'); },
+        () => { state.rocketTimer = 5; showPowerPopup('Mystery Box: Rocket Boost!'); },
+        () => { save.coins += 100; showPowerPopup('Mystery Box: +100 Coins!'); }
+      ];
+      boxRewards[Math.floor(Math.random() * boxRewards.length)]();
+    } else {
+      save.coins += 50;
+      showPowerPopup('Reward: +50 Coins!');
+    }
+
+    persist();
+    updateCornerStats();
+  });
+}
+window.triggerGameOverAdReward = triggerGameOverAdReward;
+    
     const canvas = document.getElementById('scene');
     const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
     renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
