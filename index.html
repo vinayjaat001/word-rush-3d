@@ -1054,9 +1054,11 @@
       } else {
   human.hips.position.y = 1.05 + Math.sin(now * 0.003) * 0.02;
       }
+      if (typeof human !== 'undefined' && human.root) human.root.visible = true;
       renderer.render(scene, camera);
       requestAnimationFrame(animate);
     }
+    requestAnimationFrame(animate);
 window.startGameRun = () => { const ov = document.getElementById('start-overlay'); if (ov) ov.classList.add('hidden'); if (typeof resetRunKeepWord === 'function') resetRunKeepWord(); if (typeof state !== 'undefined') state.running = true; };
 window.AdSDK = typeof AdSDK !== 'undefined' ? AdSDK : null;
 window.gameSave = typeof save !== 'undefined' ? save : null;
