@@ -304,7 +304,7 @@
       <h2>Sponsored Ad</h2>
       <p id="ad-reason">Loading...</p>
       <div class="progress"><div id="ad-progress"></div></div>
-      <button type="button" class="btn btn-gold" id="btn-ad-claim" disabled>Wait 5s...</button>
+      <button type="button" class="btn btn-gold" id="btn-ad-claim" disabled>Wait 15s...</button>
     </div>
   </div>
 
@@ -407,12 +407,12 @@
         const btn = document.getElementById('btn-ad-claim');
         document.getElementById('ad-reason').textContent = reason;
         overlay.classList.remove('hidden');
-        bar.style.width = '0%'; btn.disabled = true; btn.textContent = 'Wait 5s...';
+        bar.style.width = '0%'; btn.disabled = true; btn.textContent = 'Wait 15s...';
         let sec = 0;
         const iv = setInterval(() => {
           sec += 0.25;
-          bar.style.width = Math.min(100, (sec / 5) * 100) + '%';
-          if (sec >= 5) {
+          bar.style.width = Math.min(100, (sec / 15) * 100) + '%';
+          if (sec >= 15) {
             clearInterval(iv);
             btn.disabled = false; btn.textContent = 'CLAIM';
             btn.onclick = () => {
@@ -618,70 +618,62 @@
 
     // Detailed 3D oncoming car mesh (facing player, with wheels, headlights, grille, taillights)
     function createCarMesh() {
-      const car = new THREE.Group();
-      const colors = ['#ef4444', '#f97316', '#2563eb', '#eab308', '#10b981', '#a855f7'];
-      const bodyMat = new THREE.MeshStandardMaterial({
-        color: colors[Math.floor(Math.random() * colors.length)],
-        roughness: 0.28, metalness: 0.45
-      });
-      const glassMat = new THREE.MeshStandardMaterial({ color: '#0f172a', roughness: 0.12, metalness: 0.78 });
-      const tireMat = new THREE.MeshStandardMaterial({ color: '#111827', roughness: 0.85 });
-      const rimMat = new THREE.MeshStandardMaterial({ color: '#cbd5e1', metalness: 0.8, roughness: 0.25 });
-      const chromeMat = new THREE.MeshStandardMaterial({ color: '#e2e8f0', metalness: 0.85, roughness: 0.2 });
-      const headLightMat = new THREE.MeshStandardMaterial({ color: '#fef9c3', emissive: '#fef08a', emissiveIntensity: 1.6 });
-      const tailLightMat = new THREE.MeshStandardMaterial({ color: '#dc2626', emissive: '#ef4444', emissiveIntensity: 0.9 });
+  const car = new THREE.Group();
+  const palette = ['#14171c', '#f8fafc', '#1e293b', '#334155', '#0f172a'];
+  const bodyHex = palette[Math.floor(Math.random() * palette.length)];
 
-      // Lower chassis + hood
-      const chassis = new THREE.Mesh(new THREE.BoxGeometry(2.18, 0.62, 4.5), bodyMat);
-      chassis.position.y = 0.56; chassis.castShadow = true; car.add(chassis);
+  const bodyMat = new THREE.MeshStandardMaterial({ color: bodyHex, roughness: 0.32, metalness: 0.5 });
+  const glassMat = new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.14, metalness: 0.85 });
+  const chromeMat = new THREE.MeshStandardMaterial({ color: 0xd1d5db, roughness: 0.22, metalness: 0.92 });
+  const tireMat = new THREE.MeshStandardMaterial({ color: 0x111827, roughness: 0.88 });
+  const headMat = new THREE.MeshStandardMaterial({ color: 0xfff3b0, emissive: 0xfef08a, emissiveIntensity: 1.5 });
+  const tailMat = new THREE.MeshStandardMaterial({ color: 0xef4444, emissive: 0xdc2626, emissiveIntensity: 0.9 });
 
-      // Sloped front hood (facing +Z toward player)
-      const hood = new THREE.Mesh(new THREE.BoxGeometry(2.02, 0.24, 1.35), bodyMat);
-      hood.position.set(0, 0.92, 1.45); hood.rotation.x = 0.14; hood.castShadow = true; car.add(hood);
+  const lower = new THREE.Mesh(new THREE.BoxGeometry(2.05, 0.88, 4.45), bodyMat);
+  lower.position.y = 0.74;
+  lower.castShadow = true;
+  car.add(lower);
 
-      // Cabin / greenhouse
-      const cabin = new THREE.Mesh(new THREE.BoxGeometry(1.78, 0.76, 2.2), glassMat);
-      cabin.position.set(0, 1.28, -0.22); cabin.castShadow = true; car.add(cabin);
+  const cabin = new THREE.Mesh(new THREE.BoxGeometry(1.78, 0.7, 2.35), glassMat);
+  cabin.position.set(0, 1.48, -0.15);
+  cabin.castShadow = true;
+  car.add(cabin);
 
-      // Roof panel
-      const roof = new THREE.Mesh(new THREE.BoxGeometry(1.72, 0.12, 1.75), bodyMat);
-      roof.position.set(0, 1.68, -0.28); roof.castShadow = true; car.add(roof);
+  const roof = new THREE.Mesh(new THREE.BoxGeometry(1.84, 0.14, 2.42), bodyMat);
+  roof.position.set(0, 1.88, -0.15);
+  roof.castShadow = true;
+  car.add(roof);
+      
+ const grille = new THREE.Mesh(new THREE.BoxGeometry(1.32, 0.38, 0.14), chromeMat);
+  grille.position.set(0, 0.84, 2.26);
+  car.add(grille);
 
-      // Front bumper & grille (+Z side = facing player)
-      const bumper = new THREE.Mesh(new THREE.BoxGeometry(2.24, 0.34, 0.28), chromeMat);
-      bumper.position.set(0, 0.42, 2.28); car.add(bumper);
-      const grille = new THREE.Mesh(new THREE.BoxGeometry(1.36, 0.36, 0.12), tireMat);
-      grille.position.set(0, 0.66, 2.26); car.add(grille);
+  for (const sx of [-0.76, 0.76]) {
+    const hl = new THREE.Mesh(new THREE.BoxGeometry(0.34, 0.22, 0.12), headMat);
+    hl.position.set(sx, 0.84, 2.24);
+    car.add(hl);
 
-      // Headlights (+Z)
-      for (const sx of [-0.76, 0.76]) {
-        const hl = new THREE.Mesh(new THREE.BoxGeometry(0.46, 0.24, 0.14), headLightMat);
-        hl.position.set(sx, 0.74, 2.25); car.add(hl);
-      }
+    const tl = new THREE.Mesh(new THREE.BoxGeometry(0.36, 0.24, 0.12), tailMat);
+    tl.position.set(sx, 0.96, -2.26);
+    car.add(tl);
+  }
 
-      // Rear taillights (-Z)
-      for (const sx of [-0.78, 0.78]) {
-        const tl = new THREE.Mesh(new THREE.BoxGeometry(0.48, 0.22, 0.14), tailLightMat);
-        tl.position.set(sx, 0.76, -2.25); car.add(tl);
-      }
+  const spare = new THREE.Mesh(new THREE.CylinderGeometry(0.36, 0.36, 0.24, 16), tireMat);
+  spare.rotation.x = Math.PI / 2;
+  spare.position.set(0, 0.98, -2.35);
+  car.add(spare);
 
-      // 4 wheels with rims
-      const wheelGeo = new THREE.CylinderGeometry(0.44, 0.44, 0.34, 16);
-      wheelGeo.rotateZ(Math.PI / 2);
-      const rimGeo = new THREE.CylinderGeometry(0.24, 0.24, 0.36, 10);
-      rimGeo.rotateZ(Math.PI / 2);
-      for (const sx of [-1.1, 1.1]) {
-        for (const sz of [-1.38, 1.38]) {
-          const w = new THREE.Mesh(wheelGeo, tireMat);
-          w.position.set(sx, 0.44, sz); w.castShadow = true; car.add(w);
-          const r = new THREE.Mesh(rimGeo, rimMat);
-          r.position.set(sx, 0.44, sz); car.add(r);
-        }
-      }
-
-      return car;
+  const wheelGeo = new THREE.CylinderGeometry(0.44, 0.44, 0.36, 14);
+  wheelGeo.rotateZ(Math.PI / 2);
+  for (const [wx, wz] of [[-1.08, 1.38], [1.08, 1.38], [-1.08, -1.38], [1.08, -1.38]]) {
+    const w = new THREE.Mesh(wheelGeo, tireMat);
+    w.position.set(wx, 0.44, wz);
+    w.castShadow = true;
+    car.add(w);
+  }
+  return car;
     }
-
+    
     const letterTexCache = {};
     function getLetterMat(char) {
       if (!letterTexCache[char]) {
@@ -835,7 +827,7 @@
       resetRunKeepWord(); state.running = true;
     };
     document.getElementById('btn-revive-ad').onclick = () => {
-      AdSDK.show('Watch 5s ad to revive', () => {
+      AdSDK.show('Watch 15s ad to revive', () => {
         state.revivedOnce = true;
         for (const e of state.entities) {
           if (e.kind === 'car' && e.mesh.position.z > -22 && e.mesh.position.z < 6) { scene.remove(e.mesh); e.hit = true; }
@@ -845,18 +837,18 @@
       });
     };
     document.getElementById('btn-ad-boost').onclick = () => {
-      AdSDK.show('Watch 5s ad for 2x Coins + 50', () => {
+      AdSDK.show('Watch 15s ad for 2x Coins + 50', () => {
         save.coins += 50; save.tasks.coinsDone += 50; state.boostTimer = 25; persist();
         showPowerPopup('2x Coins + 50!');
       });
     };
     document.getElementById('btn-lobby-ad').onclick = () => {
-      AdSDK.show('Watch 5s ad for +50 Coins', () => {
+      AdSDK.show('Watch 15s ad for +50 Coins', () => {
         save.coins += 50; save.tasks.coinsDone += 50; persist(); showPowerPopup('+50 Coins!');
       });
     };
     document.getElementById('btn-tasks-ad').onclick = () => {
-      AdSDK.show('Watch 5s ad for +75 Coins', () => {
+      AdSDK.show('Watch 15s ad for +75 Coins', () => {
         save.coins += 75; save.tasks.coinsDone += 75; persist(); showPowerPopup('+75 Coins!');
       });
     };
