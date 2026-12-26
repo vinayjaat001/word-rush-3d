@@ -1057,10 +1057,10 @@
       renderer.render(scene, camera);
       requestAnimationFrame(animate);
     }
-    window.startGameRun = startRun;
-window.AdSDK = AdSDK;
-window.gameSave = save;
-window.updateCornerStats = updateCornerStats;
+window.startGameRun = typeof startRun === 'function' ? startRun : () => { state.running = true; };
+window.AdSDK = typeof AdSDK !== 'undefined' ? AdSDK : null;
+window.gameSave = typeof save !== 'undefined' ? save : null;
+window.updateCornerStats = typeof updateCornerStats === 'function' ? updateCornerStats : null;
   </script>
     <script>
     const TEST_INTERSTITIAL_ID = 'ca-app-pub-3940256099942544/1033173712';
